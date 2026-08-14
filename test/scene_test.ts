@@ -1,11 +1,48 @@
-import { assert, assertEquals, assertThrows } from "jsr:@std/assert";
 import {
+  assert,
+  assertEquals,
+  assertStrictEquals,
+  assertThrows,
+} from "jsr:@std/assert";
+import {
+  normalizeSource as cliNormalizeSource,
   parseLinkSource,
   parseSitemapSource,
+  type Scene,
   sceneFromLinks,
   sceneFromMarkdown,
   sceneFromSitemap,
 } from "../src/scene.ts";
+import { normalizeSource as browserNormalizeSource } from "../public/scene-generator.js";
+
+Deno.test("CLI and browser use one normalization contract for output and errors", () => {
+  assertStrictEquals(cliNormalizeSource, browserNormalizeSource);
+
+  const vectors = [
+    ["sitemap", '{"title":"Parity","urls":["/one","/two"]}'],
+    ["links", '[{"href":"/one","text":"One"},"/two"]'],
+    ["markdown", "# Parity\n\nIntro.\n\n## One\n\nBody."],
+  ] as const;
+  for (const [kind, input] of vectors) {
+    assertEquals(
+      cliNormalizeSource(kind, input),
+      browserNormalizeSource(kind, input),
+    );
+  }
+
+  const invalidVectors = [
+    ["sitemap", "", "Enter a sitemap before generating."],
+    ["sitemap", "not-json", "The sitemap must be valid JSON or XML."],
+    ["sitemap", "42", "The sitemap root must be an object."],
+    ["links", "", "Enter at least one link before generating."],
+    ["unknown", "text", "Unsupported source type: unknown"],
+  ] as const;
+  for (const [kind, input, message] of invalidVectors) {
+    for (const normalize of [cliNormalizeSource, browserNormalizeSource]) {
+      assertThrows(() => normalize(kind, input), Error, message);
+    }
+  }
+});
 
 Deno.test("links create unique rooms with reciprocal portals and geometry", () => {
   const scene = sceneFromLinks("Site", [
@@ -80,6 +117,33 @@ Deno.test("sitemap parser accepts XML and flat JSON URL lists", () => {
     '{"urls":["/one", {"path":"/two","title":"Second"}]}',
   );
   assertEquals(json.children?.[1].title, "Second");
+});
+
+Deno.test("every generated portal has a reciprocal return portal", () => {
+  const scenes: Scene[] = [
+    cliNormalizeSource("links", "/one | One\n/two | Two"),
+    cliNormalizeSource(
+      "sitemap",
+      '{"path":"/","title":"Root","children":[{"path":"/one","title":"One","children":[{"path":"/one/two","title":"Two"}]}]}',
+    ),
+    cliNormalizeSource("markdown", "# Root\n\n## One\n\n### Two"),
+  ];
+  for (const scene of scenes) {
+    for (const area of scene.areas) {
+      for (const portal of area.portals) {
+        const destination = scene.areas.find((candidate) =>
+          candidate.id === portal.targetArea
+        );
+        assert(destination, `${portal.id} has a destination room`);
+        assert(
+          destination.portals.some((candidate) =>
+            candidate.targetArea === area.id
+          ),
+          `${portal.id} has a reciprocal return portal`,
+        );
+      }
+    }
+  }
 });
 
 Deno.test("markdown hierarchy becomes connected section rooms with plaque content", () => {

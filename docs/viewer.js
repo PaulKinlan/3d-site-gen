@@ -108,6 +108,7 @@ export function createViewer(container, callbacks = {}) {
     if (!sceneData) return false;
     const target = sceneData.areas.find((area) => area.id === areaId);
     if (!target) return false;
+    clearPortalHover();
     activeArea = target;
     if (webgl) {
       buildRoom(target);
@@ -130,7 +131,6 @@ export function createViewer(container, callbacks = {}) {
     activeGroup.name = `room-${area.id}`;
     scene.add(activeGroup);
     portalMeshes = [];
-    hoveredPortal = null;
 
     const { width, depth, height } = area.room;
     const floor = new THREE.Mesh(
@@ -405,6 +405,11 @@ export function createViewer(container, callbacks = {}) {
     hoveredPortal = mesh;
     if (hoveredPortal) hoveredPortal.material.color.setHex(PORTAL_HOVER_COLOR);
     if (renderer) renderer.domElement.style.cursor = mesh ? "pointer" : mode === "walk" ? "crosshair" : "grab";
+  }
+
+  function clearPortalHover() {
+    setHoveredPortal(null);
+    callbacks.onPortalHover?.(null);
   }
 
   function activatePortalAt(event) {

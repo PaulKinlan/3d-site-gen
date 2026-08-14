@@ -1,0 +1,10 @@
+[
+  { "href": "https://aifoc.us/", "text": "AI Focus — Paul Kinlan on how AI is changing the web" },
+  { "href": "https://aifoc.us/posts/", "text": "Posts" },
+  { "href": "https://aifoc.us/how-might-a-modern-lighthouse-work-with-llms/", "text": "How might a modern Lighthouse work with LLMs?" },
+  { "href": "https://aifoc.us/influencing-model-output-with-urls/", "text": "Influencing model output with URLs" },
+  { "href": "https://aifoc.us/please-mind-the-model-gap/", "text": "Please mind the model gap" },
+  { "href": "https://aifoc.us/i-think-ive-got-it-web-intents/", "text": "I think I've got it: Web Intents" },
+  { "href": "https://aifoc.us/building-a-claw-in-the-browser/", "text": "Building a claw in the browser" },
+  { "href": "https://aifoc.us/webmcp-is-the-new-web-intents/", "text": "WebMCP is the new Web Intents" }
+]

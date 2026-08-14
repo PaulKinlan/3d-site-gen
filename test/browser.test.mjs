@@ -34,6 +34,14 @@ try {
 
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
     await page.waitForFunction(() => window.__site3d?.getState().activeGeometry?.walls === 4);
+    const browserContract = await page.evaluate(() => {
+      const output = window.__site3d.normalizeSource("sitemap", '{"title":"Parity","urls":["/one"]}');
+      let invalidMessage = "";
+      try { window.__site3d.normalizeSource("sitemap", "not-json"); } catch (error) { invalidMessage = error.message; }
+      return { output, invalidMessage };
+    });
+    assert.equal(browserContract.output.name, "Parity", "browser executes the shared normalization output contract");
+    assert.equal(browserContract.invalidMessage, "The sitemap must be valid JSON or XML.", "browser executes the shared invalid-input contract");
     await page.screenshot({ path: new URL("before-generation.png", screenshotDirectory).pathname, fullPage: true });
 
     await submitSource(page, "sitemap", JSON.stringify({
@@ -108,6 +116,9 @@ The last plaque is readable.`);
     assert.equal(new URL(page.url()).hash, `#${navigated.activeAreaId}`, "3D portal click updates the area hash");
     assert.equal(await page.locator("#active-area").getAttribute("data-area-id"), navigated.activeAreaId, "visible room details follow active 3D room");
     assert.equal(navigated.activeGeometry.walls, 4, "destination room geometry replaces the visible scene");
+    await page.waitForFunction(() => document.querySelector("#portal-tooltip").hidden && !document.body.hasAttribute("data-hovered-portal"));
+    assert.equal(await page.locator("#portal-tooltip").isHidden(), true, "navigation clears the visible portal tooltip");
+    assert.equal(await page.locator("body").getAttribute("data-hovered-portal"), null, "navigation clears the DOM hover marker");
     await page.screenshot({ path: new URL("after-portal-navigation.png", screenshotDirectory).pathname, fullPage: true });
 
     await page.goto(`${baseUrl}/?forceFallback=1`, { waitUntil: "networkidle" });

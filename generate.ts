@@ -1,15 +1,8 @@
 // CLI pipeline: sitemap, link-list or markdown source → Scene JSON.
-import {
-  parseLinkSource,
-  parseSitemapSource,
-  type Scene,
-  sceneFromLinks,
-  sceneFromMarkdown,
-  sceneFromSitemap,
-} from "./src/scene.ts";
+import { normalizeSource } from "./public/scene-generator.js";
 
 const [kind, source, ...rest] = Deno.args;
-if (!source || !["sitemap", "links", "markdown"].includes(kind)) {
+if (!kind || !source) {
   console.error(
     "usage: generate.ts <sitemap|links|markdown> <file-or-url> [--out file]",
   );
@@ -30,27 +23,7 @@ async function readText(pathOrUrl: string): Promise<string> {
 }
 
 const input = await readText(source);
-let scene: Scene;
-switch (kind) {
-  case "sitemap": {
-    const root = parseSitemapSource(input);
-    scene = sceneFromSitemap(root.title || "Site", root);
-    break;
-  }
-  case "links":
-    scene = sceneFromLinks(
-      "Link collection",
-      parseLinkSource(input).slice(0, 80),
-    );
-    break;
-  case "markdown":
-    scene = sceneFromMarkdown("Document", input);
-    break;
-  default:
-    throw new Error(`Unsupported source kind: ${kind}`);
-}
-
-const json = JSON.stringify(scene, null, 2);
+const json = JSON.stringify(normalizeSource(kind, input), null, 2);
 if (outPath) {
   await Deno.writeTextFile(outPath, json);
   console.error(`wrote ${outPath}`);

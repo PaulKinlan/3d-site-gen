@@ -18,9 +18,13 @@ the browser; source content is not uploaded.
 
 The normalised version-1 Scene JSON contains `areas`, and every area has a
 `room` (`position`, `width`, `depth`, `height`), `portals`, and `plaques`.
-Portal links are reciprocal so visitors can return to a parent room. The viewer
-also hydrates older version-1 fixtures that do not yet contain explicit room
-geometry.
+Every portal produced by the sitemap, link, or Markdown normaliser has a
+reciprocal return portal, and generation verifies that invariant before
+returning a scene. There is no one-way/directed source syntax today.
+Hand-authored Scene JSON loaded directly into the viewer is treated as an
+explicit graph and is not rewritten, so such authored data may intentionally
+omit a return. The viewer also hydrates older version-1 fixtures that do not yet
+contain explicit room geometry.
 
 ## Browser app
 
@@ -57,12 +61,28 @@ deno task gen links links.html --out scenes/out.json
 deno task gen markdown scenes/sample-outline.md --out scenes/out.json
 ```
 
-Without `--out`, JSON is written to stdout.
+Without `--out`, JSON is written to stdout. The CLI and browser both import
+`public/scene-generator.js`; source parsing, validation errors, and Scene JSON
+therefore follow one runtime contract rather than parallel implementations.
+
+## Dated real-site examples
+
+The repository includes link-list, Markdown, and sitemap inputs derived from
+public `aifoc.us` pages on 2026-08-14:
+
+- `scenes/aifoc-us-links-2026-08-14.json`
+- `scenes/aifoc-us-markdown-2026-08-14.md`
+- `scenes/aifoc-us-sitemap-2026-08-14.json`
+
+`scenes/aifoc-us-provenance-2026-08-14.md` records the retrieval date, live
+homepage and sitemap URLs, selection method, and content boundary.
 
 ## Project structure
 
-- `src/scene.ts` — typed parsers and source-to-scene normalisation for the CLI.
-- `public/scene-generator.js` — local browser normalisation.
+- `public/scene-generator.js` — environment-neutral normalisation contract
+  imported by both the browser and CLI.
+- `src/scene.ts` — TypeScript Scene interfaces and re-exports of the shared
+  contract.
 - `public/viewer.js` — Three.js room/plaque/portal renderer and controls.
 - `public/app.js`, `public/index.html`, `public/styles.css` — generator UI and
   semantic fallback navigation.
