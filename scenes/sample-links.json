@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Paul's Fake Blog",
+  "sourceKind": "links",
+  "areas": [
+    { "id": "hub", "label": "Paul's Fake Blog", "kind": "hub", "portals": [
+      { "id": "p-about", "label": "About", "targetArea": "about" },
+      { "id": "p-article", "label": "Web Dev Article", "targetArea": "article" },
+      { "id": "p-post1", "label": "Post One", "targetArea": "post1" },
+      { "id": "p-post2", "label": "Post Two", "targetArea": "post2" }
+    ], "plaques": [ { "id": "hub-p", "heading": "Paul's Fake Blog", "body": "A tiny site, laid out as rooms." } ] },
+    { "id": "about", "label": "About", "kind": "page", "portals": [], "plaques": [ { "id": "about-p", "heading": "About", "body": "The author of this little blog." } ] },
+    { "id": "article", "label": "Web Dev Article", "kind": "page", "portals": [], "plaques": [ { "id": "article-p", "heading": "Web Dev Article", "body": "On building for the web." } ] },
+    { "id": "post1", "label": "Post One", "kind": "page", "portals": [], "plaques": [ { "id": "post1-p", "heading": "Post One", "body": "First post." } ] },
+    { "id": "post2", "label": "Post Two", "kind": "page", "portals": [], "plaques": [ { "id": "post2-p", "heading": "Post Two", "body": "Second post." } ] }
+  ]
+}

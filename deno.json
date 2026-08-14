@@ -1,0 +1,7 @@
+{
+  "tasks": {
+    "gen": "deno run -A generate.ts",
+    "serve": "deno run --allow-net --allow-read serve.ts",
+    "test": "deno test --no-check"
+  }
+}

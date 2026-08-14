@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "name": "Document",
+  "sourceKind": "markdown",
+  "areas": [
+    {
+      "id": "hub",
+      "label": "Document",
+      "kind": "hub",
+      "portals": [
+        {
+          "id": "portal-the-future-of-the-web",
+          "label": "The future of the web",
+          "targetArea": "the-future-of-the-web"
+        },
+        {
+          "id": "portal-building-web-intents",
+          "label": "Building Web Intents",
+          "targetArea": "building-web-intents"
+        },
+        {
+          "id": "portal-hypermedia",
+          "label": "Hypermedia",
+          "targetArea": "hypermedia"
+        }
+      ],
+      "plaques": [
+        {
+          "id": "hub-p",
+          "heading": "Document",
+          "body": "The document, laid out as rooms."
+        }
+      ]
+    },
+    {
+      "id": "the-future-of-the-web",
+      "label": "The future of the web",
+      "kind": "section",
+      "plaques": [
+        {
+          "id": "the-future-of-the-web-p",
+          "heading": "The future of the web",
+          "body": "How the web evolves — media types, navigation, agents."
+        }
+      ],
+      "portals": []
+    },
+    {
+      "id": "building-web-intents",
+      "label": "Building Web Intents",
+      "kind": "section",
+      "plaques": [
+        {
+          "id": "building-web-intents-p",
+          "heading": "Building Web Intents",
+          "body": "WebMCP as the new web intents, linking sites to tools."
+        }
+      ],
+      "portals": []
+    },
+    {
+      "id": "hypermedia",
+      "label": "Hypermedia",
+      "kind": "section",
+      "plaques": [
+        {
+          "id": "hypermedia-p",
+          "heading": "Hypermedia",
+          "body": "NotebookLM-style journeys through content."
+        }
+      ],
+      "portals": []
+    }
+  ]
+}
