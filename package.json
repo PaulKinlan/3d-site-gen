@@ -1,0 +1,23 @@
+{
+  "name": "3d-site-gen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Generate navigable Three.js rooms from sitemaps, link lists, and Markdown.",
+  "type": "module",
+  "scripts": {
+    "build": "deno task build",
+    "test": "deno task test && npm run test:browser",
+    "test:browser": "node test/browser.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PaulKinlan/3d-site-gen.git"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.55.0"
+  }
+}

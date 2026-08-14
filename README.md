@@ -1,47 +1,82 @@
-# 3D Site Gen
+# 3D Site Generator
 
-Generate a navigable 3D experience from simple source content — a sitemap, the
-links on a page, or a markdown outline. In the spirit of
-[3d-io-demo-26](https://github.com/PaulKinlan/3d-io-demo-26) (a procedural
-Three.js childhood bedroom), but generated on the fly: sections become rooms,
-links become portals (doorways), headings become plaques. No external 3D models.
+Turn a sitemap, link list, or Markdown outline into a connected, navigable
+Three.js experience. Every source item is normalised to Scene JSON, given room
+geometry, rendered as a room with content plaques, and connected with visible
+portal doorways.
 
-## How it maps source → scene
+The static app in `docs/` is the GitHub Pages build. It performs generation in
+the browser; source content is not uploaded.
 
-| Source | Scene |
-|---|---|
-| sitemap (`{path,title,children}`) | hub + one room per child |
-| list of links (`<a href>` tags) | hub + one room per unique target |
-| markdown outline (`## headings`) | hub + one room per section, body as plaques |
+## Supported source input
 
-The generator (`generate.ts`) normalises any of these into a `Scene` JSON
-(`version 1`, areas with portals + plaques). The viewer (`public/viewer.js`)
-renders any scene JSON with Three.js: orbit camera, clickable doorway portals,
-text plaques, hash deep-links (`#area-id`).
+| Source | Accepted forms | Mapping |
+|---|---|---|
+| Sitemap | nested JSON, `{ "urls": [...] }`, JSON arrays, standard XML `<urlset>` | every node/URL is a room; hierarchy creates two-way portals |
+| Link list | HTML anchors, JSON arrays, Markdown links, one URL per line (`url | label`) | every unique target is a room connected to the hub |
+| Markdown | `#` document title and `##`–`######` section hierarchy | every section is a room; prose becomes a plaque; nesting creates portals |
 
-## Run
+The normalised version-1 Scene JSON contains `areas`, and every area has a
+`room` (`position`, `width`, `depth`, `height`), `portals`, and `plaques`.
+Portal links are reciprocal so visitors can return to a parent room. The viewer
+also hydrates older version-1 fixtures that do not yet contain explicit room
+geometry.
+
+## Browser app
 
 ```sh
-# generate a scene from a sitemap / links / markdown
-deno task gen links scenes/sample-links.json --out scenes/out.json
-deno task gen sitemap scenes/sample-sitemap.json
-deno task gen markdown scenes/sample-outline.md
+npm install
+npm run build
+npm run test
+npm run test:browser
 
-# serve the viewer
-deno task serve   # http://127.0.0.1:8000
+deno task serve
+# open http://127.0.0.1:8000
 ```
 
-## Viewer controls
+The viewer uses a vendored Three.js module, so the Pages build and browser tests
+do not depend on a CDN.
 
-- drag to orbit, scroll to zoom
-- click a yellow doorway to travel to that area
-- `#area-id` deep-links navigate on load + on `hashchange`
+### Controls
 
-## Structure
+- **Orbit:** pointer drag rotates, wheel zooms, and arrow keys rotate.
+- **Walk:** pointer drag looks, W/A/S/D or arrow keys move within room bounds,
+  and the wheel moves forward/back.
+- **Portals:** hover shows the destination; click travels and updates the area
+  hash. The visible portal list supports Tab and Enter for keyboard navigation.
+- **Deep links:** `#area-id` opens a generated area and follows hash changes.
+- **No WebGL:** the complete plaque content and portal navigation remain usable
+  as semantic HTML beside a clear fallback message.
 
-- `src/scene.ts` — the scene model + generators (sitemap/links/markdown)
-- `generate.ts` — CLI pipeline: source → scene JSON
-- `public/viewer.js` — Three.js renderer (procedural boxes/sprites, no models)
-- `public/index.html` — demo with sample + aifoc.us + sitemap fixtures
-- `scenes/` — pre-generated fixtures
-- `test/scene_test.ts` — generator tests
+## CLI
+
+```sh
+# file paths and http(s) URLs are accepted
+deno task gen sitemap scenes/sample-sitemap.json --out scenes/out.json
+deno task gen links links.html --out scenes/out.json
+deno task gen markdown scenes/sample-outline.md --out scenes/out.json
+```
+
+Without `--out`, JSON is written to stdout.
+
+## Project structure
+
+- `src/scene.ts` — typed parsers and source-to-scene normalisation for the CLI.
+- `public/scene-generator.js` — local browser normalisation.
+- `public/viewer.js` — Three.js room/plaque/portal renderer and controls.
+- `public/app.js`, `public/index.html`, `public/styles.css` — generator UI and
+  semantic fallback navigation.
+- `build.ts` — reproducibly copies the app and fixtures to `docs/` for Pages.
+- `test/scene_test.ts` — deterministic normaliser/parser tests.
+- `test/browser.test.mjs` — real Chromium/Playwright interaction acceptance.
+- `test/screenshots/` — browser captures before generation, after 3D portal
+  navigation, and in WebGL fallback mode.
+
+## Validation
+
+`npm test` runs Deno unit tests and the browser acceptance suite. The browser
+suite starts a local server on an isolated port and uses system Chromium with
+SwiftShader. It submits all three source types, checks the generated room and
+plaque data plus rendered geometry, exercises orbit and walk camera movement,
+hovers/clicks a projected 3D portal, verifies area/hash/visible-room changes,
+and tests portal navigation with WebGL unavailable.

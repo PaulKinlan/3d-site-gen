@@ -3,53 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>3D Site Gen — from sitemap / links / markdown</title>
-  <style>
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: #101018; color: #e8e8e8; font-family: system-ui, sans-serif; }
-    #app { display: flex; flex-direction: column; height: 100%; }
-    header { padding: 0.6rem 1rem; display: flex; gap: 1rem; align-items: center; background: #181828; }
-    header h1 { font-size: 1rem; margin: 0; color: #88ffcc; }
-    header select, header button, header input { font: inherit; }
-    #viewer { flex: 1; position: relative; }
-    #status { position: absolute; bottom: 1rem; left: 1rem; background: rgba(0,0,0,0.6); padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; }
-    #hint { position: absolute; top: 1rem; right: 1rem; background: rgba(0,0,0,0.6); padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.8rem; }
-  </style>
+  <meta name="description" content="Turn sitemaps, link lists, and Markdown into navigable Three.js rooms.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22><text y=%22.9em%22 font-size=%2290%22>◈</text></svg>">
+  <title>3D Site Generator — Explore content as rooms</title>
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div id="app">
-    <header>
-      <h1>3D Site Gen</h1>
-      <select id="source">
-        <option value="sample">Sample site (links)</option>
-        <option value="aifoc">aifoc.us posts (markdown fixture)</option>
-        <option value="sitemap">Sample sitemap</option>
-      </select>
-      <button id="load">Generate 3D</button>
-      <span id="src-label"></span>
-    </header>
-    <div id="viewer">
-      <div id="status">Ready.</div>
-      <div id="hint">drag to orbit · scroll to zoom · click a yellow doorway to travel</div>
+  <a class="skip-link" href="#generator">Skip to generator</a>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">Source → spatial experience</p>
+      <h1>3D Site Generator</h1>
     </div>
-  </div>
-  <script type="module">
-    import { init } from "./viewer.js";
-    const sources = {
-      sample: "scenes/sample-links.json",
-      aifoc: "scenes/aifoc-markdown.json",
-      sitemap: "scenes/sample-sitemap.json",
-    };
-    const label = document.getElementById("src-label");
-    const status = document.getElementById("status");
-    async function load(id) {
-      const res = await fetch(sources[id]);
-      const sceneData = await res.json();
-      label.textContent = sceneData.name + " (" + sceneData.areas.length + " areas, " + sceneData.sourceKind + ")";
-      await init("viewer", sceneData);
-    }
-    document.getElementById("load").addEventListener("click", () => load(document.getElementById("source").value));
-    load("sample");
-  </script>
+    <p>Build real rooms, readable plaques, and connected portals from structured content.</p>
+  </header>
+
+  <main id="generator" tabindex="-1">
+    <section class="source-panel" aria-labelledby="source-title">
+      <div class="section-heading">
+        <div>
+          <p class="step">01 / Source</p>
+          <h2 id="source-title">Choose what to map</h2>
+        </div>
+        <span class="local-badge">Runs locally</span>
+      </div>
+      <form id="source-form">
+        <label for="source-kind">Source type</label>
+        <select id="source-kind" name="source-kind">
+          <option value="sitemap">Sitemap (JSON or XML)</option>
+          <option value="links">Link list (HTML, JSON, Markdown, or lines)</option>
+          <option value="markdown">Markdown outline</option>
+        </select>
+        <div class="label-row">
+          <label for="source-input">Source content</label>
+          <button class="text-button" id="load-example" type="button">Restore example</button>
+        </div>
+        <textarea id="source-input" name="source-input" rows="11" spellcheck="false" aria-describedby="source-help" required></textarea>
+        <p id="source-help" class="help">Nested items become connected rooms. Titles become plaques. Connections become portals.</p>
+        <button class="primary-button" id="generate" type="submit">Generate 3D scene <span aria-hidden="true">→</span></button>
+        <p id="form-error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section class="experience-panel" aria-labelledby="experience-title">
+      <div class="experience-header">
+        <div>
+          <p class="step">02 / Explore</p>
+          <h2 id="experience-title">Walk the generated space</h2>
+        </div>
+        <p id="scene-summary" class="scene-summary" aria-live="polite">Preparing scene…</p>
+      </div>
+
+      <div class="viewer-shell">
+        <div id="viewer" aria-describedby="viewer-help"></div>
+        <div class="viewer-toolbar" aria-label="3D navigation mode">
+          <button id="mode-orbit" type="button" aria-pressed="true">Orbit</button>
+          <button id="mode-walk" type="button" aria-pressed="false">Walk</button>
+          <button id="reset-camera" type="button">Reset view</button>
+        </div>
+        <p id="viewer-help" class="viewer-help">Orbit: drag + wheel + arrow keys. Walk: drag to look + W A S D. Hover or click a glowing portal.</p>
+        <div id="portal-tooltip" role="tooltip" hidden></div>
+      </div>
+
+      <div class="room-details">
+        <article aria-labelledby="active-area">
+          <p class="step">Current room</p>
+          <h3 id="active-area">—</h3>
+          <div id="plaque-list" class="plaque-list"></div>
+        </article>
+        <nav aria-labelledby="portal-title">
+          <p class="step">Connected portals</p>
+          <h3 id="portal-title">Travel from here</h3>
+          <ul id="portal-list" class="portal-list"></ul>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Procedural geometry rendered with Three.js. No source content leaves your browser.</p>
+  </footer>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

@@ -14,5 +14,13 @@
     "@std/internal@1.0.14": {
       "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
     }
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:playwright-core@1.55.0",
+        "npm:three@0.180.0"
+      ]
+    }
   }
 }
