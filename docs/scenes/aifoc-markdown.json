@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "aifoc.us (snapshot)",
+  "sourceKind": "markdown",
+  "areas": [
+    { "id": "hub", "label": "aifoc.us", "kind": "hub", "portals": [
+      { "id": "p-future", "label": "The future of the web", "targetArea": "future" },
+      { "id": "p-intents", "label": "Building Web Intents", "targetArea": "intents" }
+    ], "plaques": [ { "id": "hub-p", "heading": "aifoc.us", "body": "Posts, as rooms." } ] },
+    { "id": "future", "label": "The future of the web", "kind": "section", "portals": [], "plaques": [ { "id": "future-p", "heading": "The future of the web", "body": "Thoughts on how the web evolves." } ] },
+    { "id": "intents", "label": "Building Web Intents", "kind": "section", "portals": [], "plaques": [ { "id": "intents-p", "heading": "Building Web Intents", "body": "WebMCP as the new web intents." } ] }
+  ]
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3D Site Gen — from sitemap / links / markdown</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #101018; color: #e8e8e8; font-family: system-ui, sans-serif; }
+    #app { display: flex; flex-direction: column; height: 100%; }
+    header { padding: 0.6rem 1rem; display: flex; gap: 1rem; align-items: center; background: #181828; }
+    header h1 { font-size: 1rem; margin: 0; color: #88ffcc; }
+    header select, header button, header input { font: inherit; }
+    #viewer { flex: 1; position: relative; }
+    #status { position: absolute; bottom: 1rem; left: 1rem; background: rgba(0,0,0,0.6); padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; }
+    #hint { position: absolute; top: 1rem; right: 1rem; background: rgba(0,0,0,0.6); padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>3D Site Gen</h1>
+      <select id="source">
+        <option value="sample">Sample site (links)</option>
+        <option value="aifoc">aifoc.us posts (markdown fixture)</option>
+        <option value="sitemap">Sample sitemap</option>
+      </select>
+      <button id="load">Generate 3D</button>
+      <span id="src-label"></span>
+    </header>
+    <div id="viewer">
+      <div id="status">Ready.</div>
+      <div id="hint">drag to orbit · scroll to zoom · click a yellow doorway to travel</div>
+    </div>
+  </div>
+  <script type="module">
+    import { init } from "./viewer.js";
+    const sources = {
+      sample: "scenes/sample-links.json",
+      aifoc: "scenes/aifoc-markdown.json",
+      sitemap: "scenes/sample-sitemap.json",
+    };
+    const label = document.getElementById("src-label");
+    const status = document.getElementById("status");
+    async function load(id) {
+      const res = await fetch(sources[id]);
+      const sceneData = await res.json();
+      label.textContent = sceneData.name + " (" + sceneData.areas.length + " areas, " + sceneData.sourceKind + ")";
+      await init("viewer", sceneData);
+    }
+    document.getElementById("load").addEventListener("click", () => load(document.getElementById("source").value));
+    load("sample");
+  </script>
+</body>
+</html>
