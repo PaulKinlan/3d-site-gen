@@ -24,12 +24,12 @@
   },
   "license": "MIT",
   "dependencies": {
-    "three": "0.180.0"
+    "three": "0.187.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.5",
-    "playwright-core": "1.55.0",
-    "typescript": "^5.9.3",
-    "wrangler": "^4.158.0"
+    "@types/node": "^26.6.11",
+    "playwright-core": "1.65.1",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.168.0"
   }
 }
