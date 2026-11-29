@@ -42,12 +42,15 @@ jobs:
       - name: Wrangler deploy (dry run, no Cloudflare credentials)
         run: npx wrangler deploy --dry-run
 
-      - name: Install Chromium for the browser acceptance test
+      - name: Install Google Chrome for the browser acceptance test
         run: |
-          npx playwright-core install --with-deps chromium
-          echo "CHROME_BIN=$(node -e "import('playwright-core').then((m) => console.log(m.chromium.executablePath()))")" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/google-chrome.deb" \
+            https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "$RUNNER_TEMP/google-chrome.deb"
+          echo "CHROME_BIN=/usr/bin/google-chrome-stable" >> "$GITHUB_ENV"
 
-      - name: Browser acceptance test (headless Chromium, SwiftShader WebGL)
+      - name: Browser acceptance test (headless Chrome, SwiftShader WebGL)
         run: |
-          test -x "$CHROME_BIN"
+          "$CHROME_BIN" --version
           npm run test:browser
