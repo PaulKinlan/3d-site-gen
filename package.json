@@ -15,9 +15,9 @@
   },
   "license": "MIT",
   "dependencies": {
-    "three": "0.180.0"
+    "three": "0.187.0"
   },
   "devDependencies": {
-    "playwright-core": "1.55.0"
+    "playwright-core": "1.65.1"
   }
 }
