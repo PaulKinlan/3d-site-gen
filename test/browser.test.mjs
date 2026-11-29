@@ -51,6 +51,9 @@ try {
     headless: true,
     args: [
       "--mute-audio",
+      // Never touch the real macOS Keychain / OS password store from tests.
+      "--use-mock-keychain",
+      "--password-store=basic",
       "--use-gl=angle",
       "--use-angle=swiftshader",
       "--enable-unsafe-swiftshader",
