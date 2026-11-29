@@ -1,34 +1,33 @@
-// Rebuild the GitHub Pages artifact from the tested public app and fixtures.
-const root = new URL("./", import.meta.url);
-const docs = new URL("./docs/", root);
+// Rebuild the static deploy artifact (docs/) from the tested public app and
+// fixtures. docs/ is served by GitHub Pages and by Cloudflare Workers Static
+// Assets (see wrangler.jsonc).
+import { copyFile, mkdir, readdir, rm } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-try {
-  await Deno.remove(docs, { recursive: true });
-} catch (error) {
-  if (!(error instanceof Deno.errors.NotFound)) throw error;
-}
-await copyDirectory(new URL("./public/", root), docs);
+const root = path.dirname(fileURLToPath(import.meta.url));
+const docs = path.join(root, "docs");
+
+await rm(docs, { recursive: true, force: true });
+await copyDirectory(path.join(root, "public"), docs);
 await copyDirectory(
-  new URL("./scenes/", root),
-  new URL("./scenes/", docs),
+  path.join(root, "scenes"),
+  path.join(docs, "scenes"),
   (name) => name.endsWith(".json") || name.endsWith(".md"),
 );
-console.log("Built docs/ for GitHub Pages.");
+console.log("Built docs/ for GitHub Pages and Cloudflare Workers.");
 
 async function copyDirectory(
-  source: URL,
-  destination: URL,
+  source: string,
+  destination: string,
   include = (_name: string) => true,
 ): Promise<void> {
-  await Deno.mkdir(destination, { recursive: true });
-  for await (const entry of Deno.readDir(source)) {
+  await mkdir(destination, { recursive: true });
+  for (const entry of await readdir(source, { withFileTypes: true })) {
     if (!include(entry.name)) continue;
-    const from = new URL(entry.name + (entry.isDirectory ? "/" : ""), source);
-    const to = new URL(
-      entry.name + (entry.isDirectory ? "/" : ""),
-      destination,
-    );
-    if (entry.isDirectory) await copyDirectory(from, to, include);
-    else if (entry.isFile) await Deno.copyFile(from, to);
+    const from = path.join(source, entry.name);
+    const to = path.join(destination, entry.name);
+    if (entry.isDirectory()) await copyDirectory(from, to, include);
+    else if (entry.isFile()) await copyFile(from, to);
   }
 }

@@ -36,7 +36,7 @@ function resolveChromeExecutable() {
   return found;
 }
 
-const server = spawn("deno", ["task", "serve"], {
+const server = spawn(process.execPath, ["serve.ts"], {
   cwd: root,
   env: { ...process.env, PORT: String(port) },
   stdio: ["ignore", "pipe", "pipe"],
@@ -51,6 +51,9 @@ try {
     headless: true,
     args: [
       "--mute-audio",
+      // Never touch the real macOS Keychain / OS password store from tests.
+      "--use-mock-keychain",
+      "--password-store=basic",
       "--use-gl=angle",
       "--use-angle=swiftshader",
       "--enable-unsafe-swiftshader",

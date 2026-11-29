@@ -1,9 +1,0 @@
-{
-  "tasks": {
-    "gen": "deno run -A generate.ts",
-    "serve": "deno run --allow-net --allow-read --allow-env=PORT serve.ts",
-    "build": "deno run --allow-read --allow-write build.ts",
-    "test": "deno test test/scene_test.ts",
-    "check": "deno check generate.ts serve.ts build.ts src/scene.ts test/scene_test.ts"
-  }
-}

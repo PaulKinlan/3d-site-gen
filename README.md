@@ -5,8 +5,18 @@ Three.js experience. Every source item is normalised to Scene JSON, given room
 geometry, rendered as a room with content plaques, and connected with visible
 portal doorways.
 
-The static app in `docs/` is the GitHub Pages build. It performs generation in
-the browser; source content is not uploaded.
+The static app in `docs/` is the deployable build: GitHub Pages serves it from
+`main`, and the same directory is the asset directory for Cloudflare Workers
+Static Assets (see [Deployment](#deployment)). It performs generation in the
+browser; source content is not uploaded.
+
+## Prerequisites
+
+- Node.js 22.18 or newer. The build, CLI, local server, and unit tests are
+  TypeScript files that Node runs directly through built-in type stripping, so
+  there is no compile step.
+- Chrome or Chromium, only for the browser acceptance test. Set `CHROME_BIN`
+  (or `CHROMIUM_PATH`/`CHROME_PATH`) if it is not in a standard location.
 
 ## Supported source input
 
@@ -30,11 +40,13 @@ contain explicit room geometry.
 
 ```sh
 npm install
-npm run build
-npm run test
-npm run test:browser
+npm run build          # rebuild docs/ from public/ and scenes/
+npm run typecheck      # tsc --noEmit
+npm test               # unit tests, then the browser acceptance test
+npm run test:unit      # node:test unit tests only
+npm run test:browser   # browser acceptance test only
 
-deno task serve
+npm run serve          # serves public/ on 127.0.0.1; PORT overrides 8000
 # open http://127.0.0.1:8000
 ```
 
@@ -56,10 +68,12 @@ do not depend on a CDN.
 
 ```sh
 # file paths and http(s) URLs are accepted
-deno task gen sitemap scenes/sample-sitemap.json --out scenes/out.json
-deno task gen links links.html --out scenes/out.json
-deno task gen markdown scenes/sample-outline.md --out scenes/out.json
+npm run gen -- sitemap scenes/sample-sitemap.json --out scenes/out.json
+npm run gen -- links links.html --out scenes/out.json
+npm run gen -- markdown scenes/sample-outline.md --out scenes/out.json
 ```
+
+`npm run gen -- …` is shorthand for `node generate.ts …`.
 
 Without `--out`, JSON is written to stdout. The CLI and browser both import
 `public/scene-generator.js`; source parsing, validation errors, and Scene JSON
@@ -86,17 +100,55 @@ homepage and sitemap URLs, selection method, and content boundary.
 - `public/viewer.js` — Three.js room/plaque/portal renderer and controls.
 - `public/app.js`, `public/index.html`, `public/styles.css` — generator UI and
   semantic fallback navigation.
-- `build.ts` — reproducibly copies the app and fixtures to `docs/` for Pages.
+- `build.ts` — reproducibly copies the app and fixtures to `docs/` for GitHub
+  Pages and Cloudflare Workers.
+- `generate.ts` — source → Scene JSON command-line tool.
+- `serve.ts` — local static server for `public/` (127.0.0.1 only).
+- `wrangler.jsonc` — Cloudflare Workers Static Assets configuration.
 - `test/scene_test.ts` — deterministic normaliser/parser tests.
+- `test/serve_test.ts` — local server content-type, 404, and path-traversal
+  tests.
 - `test/browser.test.mjs` — real Chromium/Playwright interaction acceptance.
 - `test/screenshots/` — browser captures before generation, after 3D portal
   navigation, and in WebGL fallback mode.
 
 ## Validation
 
-`npm test` runs Deno unit tests and the browser acceptance suite. The browser
-suite starts a local server on an isolated port and uses system Chromium with
-SwiftShader. It submits all three source types, checks the generated room and
+`npm test` runs the `node:test` unit tests and the browser acceptance suite. The
+browser suite starts the local Node server on an isolated port and uses system
+Chromium with SwiftShader. It submits all three source types, checks the generated room and
 plaque data plus rendered geometry, exercises orbit and walk camera movement,
 hovers/clicks a projected 3D portal, verifies area/hash/visible-room changes,
 and tests portal navigation with WebGL unavailable.
+
+Continuous integration (`.github/workflows/ci.yml`) runs the typecheck, the unit
+tests, a rebuild that fails if `docs/` is out of date, a Wrangler dry-run
+deploy, and the browser acceptance suite on every pull request and push to
+`main`.
+
+## Deployment
+
+`npm run build` regenerates `docs/` from `public/` and `scenes/`. Commit the
+result: CI fails when the committed `docs/` differs from a fresh build.
+
+### Cloudflare Workers Static Assets
+
+`wrangler.jsonc` describes an assets-only Worker named `3d-site-gen`. It has no
+Worker script; Cloudflare serves the files in `docs/` directly.
+
+```sh
+npm run deploy:dry-run   # build, then validate and package without uploading
+npx wrangler login       # once, or set CLOUDFLARE_API_TOKEN
+npm run deploy           # build, then wrangler deploy
+```
+
+With `workers_dev` enabled, the site is published at
+`https://3d-site-gen.<your-subdomain>.workers.dev`, where `<your-subdomain>` is
+the workers.dev subdomain of the Cloudflare account you deploy to. Deployment is
+a manual step; CI only performs the dry run and holds no Cloudflare
+credentials.
+
+### GitHub Pages
+
+GitHub Pages serves the committed `docs/` directory from the `main` branch, so
+merging a rebuilt `docs/` updates that copy without a separate deploy step.
