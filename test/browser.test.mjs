@@ -1,13 +1,40 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, rm, stat } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { chromium } from "playwright-core";
 
 const root = new URL("../", import.meta.url);
-const screenshotDirectory = new URL("./screenshots/", import.meta.url);
+const keepScreenshots = Boolean(process.env.SCREENSHOT_DIR);
+const screenshotDirectory = process.env.SCREENSHOT_DIR
+  ? path.resolve(process.env.SCREENSHOT_DIR)
+  : await mkdtemp(path.join(os.tmpdir(), "3d-site-gen-screenshots-"));
 const port = 41000 + Math.floor(Math.random() * 1000);
 const baseUrl = `http://127.0.0.1:${port}`;
 await mkdir(screenshotDirectory, { recursive: true });
+
+function resolveChromeExecutable() {
+  const candidates = [
+    process.env.CHROME_BIN,
+    process.env.CHROMIUM_PATH,
+    process.env.CHROME_PATH,
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  ].filter(Boolean);
+  const found = candidates.find((candidate) => existsSync(candidate));
+  if (!found) {
+    throw new Error(
+      `No Chrome/Chromium executable found. Set CHROME_BIN or CHROMIUM_PATH. Checked: ${candidates.join(", ")}`,
+    );
+  }
+  return found;
+}
 
 const server = spawn("deno", ["task", "serve"], {
   cwd: root,
@@ -20,9 +47,15 @@ server.stderr.on("data", (chunk) => { serverErrors += chunk; });
 try {
   await waitForServer(`${baseUrl}/`);
   const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+    executablePath: resolveChromeExecutable(),
     headless: true,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-sandbox"],
+    args: [
+      "--mute-audio",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--disable-gpu-sandbox",
+    ],
   });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 }, deviceScaleFactor: 1 });
@@ -42,7 +75,8 @@ try {
     });
     assert.equal(browserContract.output.name, "Parity", "browser executes the shared normalization output contract");
     assert.equal(browserContract.invalidMessage, "The sitemap must be valid JSON or XML.", "browser executes the shared invalid-input contract");
-    await page.screenshot({ path: new URL("before-generation.png", screenshotDirectory).pathname, fullPage: true });
+    const beforePath = path.join(screenshotDirectory, "before-generation.png");
+    await page.screenshot({ path: beforePath, fullPage: true });
 
     await submitSource(page, "sitemap", JSON.stringify({
       path: "/", title: "Test Atlas", description: "Root room",
@@ -119,7 +153,8 @@ The last plaque is readable.`);
     await page.waitForFunction(() => document.querySelector("#portal-tooltip").hidden && !document.body.hasAttribute("data-hovered-portal"));
     assert.equal(await page.locator("#portal-tooltip").isHidden(), true, "navigation clears the visible portal tooltip");
     assert.equal(await page.locator("body").getAttribute("data-hovered-portal"), null, "navigation clears the DOM hover marker");
-    await page.screenshot({ path: new URL("after-portal-navigation.png", screenshotDirectory).pathname, fullPage: true });
+    const afterPath = path.join(screenshotDirectory, "after-portal-navigation.png");
+    await page.screenshot({ path: afterPath, fullPage: true });
 
     await page.goto(`${baseUrl}/?forceFallback=1`, { waitUntil: "networkidle" });
     await page.locator("#webgl-fallback").waitFor();
@@ -129,11 +164,17 @@ The last plaque is readable.`);
     await page.locator('[data-testid="portal-button"]').first().click();
     await page.waitForFunction(() => location.hash === "#/fallback-one" || location.hash === "#fallback-one");
     assert.match(await page.locator("#active-area").textContent(), /Fallback one/, "fallback portal reveals destination plaque and room details");
-    await page.screenshot({ path: new URL("webgl-fallback.png", screenshotDirectory).pathname, fullPage: true });
+    const fallbackPath = path.join(screenshotDirectory, "webgl-fallback.png");
+    await page.screenshot({ path: fallbackPath, fullPage: true });
+
+    for (const filePath of [beforePath, afterPath, fallbackPath]) {
+      const info = await stat(filePath);
+      assert(info.size > 0, `expected non-empty screenshot at ${filePath}`);
+    }
 
     assert.deepEqual(browserFailures, [], `browser emitted errors:\n${browserFailures.join("\n")}`);
     console.log("Browser acceptance passed: 3 source submissions, generated geometry, orbit/walk camera movement, 3D hover/click/hash navigation, and WebGL fallback.");
-    console.log("Screenshots: test/screenshots/before-generation.png, test/screenshots/after-portal-navigation.png, test/screenshots/webgl-fallback.png");
+    console.log(`Screenshots (${keepScreenshots ? "kept" : "verified in temp dir"}): ${beforePath}, ${afterPath}, ${fallbackPath}`);
   } finally {
     await browser.close();
   }
@@ -141,6 +182,9 @@ The last plaque is readable.`);
   server.kill("SIGTERM");
   await Promise.race([new Promise((resolve) => server.once("exit", resolve)), new Promise((resolve) => setTimeout(resolve, 1000))]);
   if (server.exitCode && server.exitCode !== 143) console.error(serverErrors);
+  if (!keepScreenshots) {
+    await rm(screenshotDirectory, { recursive: true, force: true });
+  }
 }
 
 async function submitSource(page, kind, source) {
