@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build docs/ and verify it is committed
+        run: |
+          npm run build
+          git diff --exit-code docs
+          test -z "$(git status --porcelain docs)"
+
+      - name: Wrangler deploy (dry run, no Cloudflare credentials)
+        run: npx wrangler deploy --dry-run
+
+      - name: Install Chromium for the browser acceptance test
+        run: |
+          npx playwright-core install --with-deps chromium
+          echo "CHROME_BIN=$(node -e "import('playwright-core').then((m) => console.log(m.chromium.executablePath()))")" >> "$GITHUB_ENV"
+
+      - name: Browser acceptance test (headless Chromium, SwiftShader WebGL)
+        run: |
+          test -x "$CHROME_BIN"
+          npm run test:browser

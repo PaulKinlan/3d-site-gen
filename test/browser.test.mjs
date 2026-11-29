@@ -36,7 +36,7 @@ function resolveChromeExecutable() {
   return found;
 }
 
-const server = spawn("deno", ["task", "serve"], {
+const server = spawn(process.execPath, ["serve.ts"], {
   cwd: root,
   env: { ...process.env, PORT: String(port) },
   stdio: ["ignore", "pipe", "pipe"],

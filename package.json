@@ -4,10 +4,19 @@
   "private": true,
   "description": "Generate navigable Three.js rooms from sitemaps, link lists, and Markdown.",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "build": "deno task build",
-    "test": "deno task test && npm run test:browser",
-    "test:browser": "node test/browser.test.mjs"
+    "build": "node build.ts",
+    "gen": "node generate.ts",
+    "serve": "node serve.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node --test test/scene_test.ts test/serve_test.ts",
+    "test:browser": "node test/browser.test.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run"
   },
   "repository": {
     "type": "git",
@@ -18,6 +27,9 @@
     "three": "0.180.0"
   },
   "devDependencies": {
-    "playwright-core": "1.55.0"
+    "@types/node": "^22.20.5",
+    "playwright-core": "1.55.0",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.158.0"
   }
 }
